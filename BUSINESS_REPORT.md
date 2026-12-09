@@ -18,29 +18,29 @@ Accurate power demand forecasting is the foundation of electricity market econom
 The analysis and modeling phases yielded highly accurate predictions, significantly outperforming traditional linear models.
 
 ### Key Performance Metrics (72h Out-of-Sample Test)
-* **XGBoost ML Regressor** emerged as the best-performing model, achieving a **MAPE error of 1.59%** (Mean Absolute Error of **253.58 MW**).
-* **High fit coefficient**: $R^2 = 0.9854$.
-* **Prediction accuracy of change direction**: MDA = 78.87%.
-* **Forecast Error Reduction**: The XGBoost model reduced the forecast error by **-91.6%** compared to the Seasonal Naive benchmark.
+* **XGBoost ML Regressor** emerged as the best-performing model, achieving a **MAPE error of 2.01%** (Mean Absolute Error of **343.65 MW**, RMSE of **434.39 MW**).
+* **High fit coefficient**: $R^2 = 0.9732$.
+* **Prediction accuracy of change direction**: MDA = 81.69%.
+* **Forecast Error Reduction**: The XGBoost model reduced the forecast error by **-88.6%** compared to the Seasonal Naive benchmark.
 
 ![Multi-Model Forecast Comparison](reports/figures/05_multi_model_forecast_comparison.png)
 
 ### Analytical Insights
 * **Non-linear time relationships**: The Machine Learning model successfully captured complex interactions between the time of day, the day of the week, and the dynamics of industry startup on Monday mornings.
 * **Key predictive drivers**: 
-  - Thermodynamic and operational inertia of consumers (lag 1 hour) proved to be the most impactful feature (43.12% impact).
-  - The profile of the same day in the previous week (lag 168 hours) was the second most important driver (31.97% impact).
+  - The profile of the same day in the previous week (lag 168 hours) proved to be the most impactful feature (39.41% impact).
+  - Thermodynamic and operational inertia of consumers (lag 1 hour) was the second most important driver (28.99% impact), followed by short-term momentum (lag 2 hours, 7.56% impact).
 
 ![XGBoost Feature Importance](reports/figures/04_xgboost_feature_importance.png)
 
 ### Financial Impact
-Reducing the uncertainty buffer by over 2,000 MW (the difference between the benchmark error and the XGBoost error) allows unnecessary conventional units operating at the technical minimum to be shut down. For a trading portfolio of 1,000 MW, reducing MAPE to 1.5% means a significant drop in the unbalanced volume, potentially reducing balancing costs by millions of zlotys annually.
+Reducing the uncertainty buffer by over 2,600 MW (the difference between the benchmark error and the XGBoost error) allows unnecessary conventional units operating at the technical minimum to be shut down. For a trading portfolio of 1,000 MW, reducing MAPE to ~2.0% means a significant drop in the unbalanced volume, potentially reducing balancing costs by millions of zlotys annually.
 
 ---
 
 ## 3. Operational Module
 
-An operational forecasting module has already been built to generate load trajectories for the next 48 hours ahead with a 95% uncertainty interval. This module highlights critical hours (e.g., morning peaks) where maintaining an additional buffer is recommended.
+An operational forecasting module has already been built to generate load trajectories for the next 48 hours ahead with a 95% uncertainty interval (±851 MW based on the 72h out-of-sample RMSE). This module highlights critical hours (e.g., midday solar-ramp hours around 11:00-13:00) where maintaining an additional buffer is recommended.
 
 ![Operational 48-Hour Forecast](reports/figures/07_future_forecast_48h.png)
 

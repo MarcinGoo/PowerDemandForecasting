@@ -10,8 +10,8 @@ A Data Science and Time Series Forecasting project dedicated to short-term elect
 ## Business Goal & Key Findings
 
 * **Business Goal**: Accurately predict short-term power demand (1-3 days ahead) in KSE to optimize conventional power plant reserve scheduling and manage price risk on the balancing market.
-* **Best Model**: **XGBoost ML Regressor** achieved a **MAPE of 1.59%** (MAE = 253.58 MW), reducing forecast error by **-91.6%** compared to the seasonal naive benchmark.
-* **Key Drivers**: Consumer operational inertia (lag 1 hour) and weekly cycle profiles (lag 168 hours).
+* **Best Model**: **XGBoost ML Regressor** achieved a **MAPE of 2.01%** (MAE = 343.65 MW, RMSE = 434.39 MW), reducing forecast error by **-88.6%** compared to the seasonal naive benchmark.
+* **Key Drivers**: Weekly cycle profiles (lag 168 hours) and consumer operational inertia (lag 1 hour).
 
 ---
 

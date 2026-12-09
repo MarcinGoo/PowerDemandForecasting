@@ -243,3 +243,81 @@ def create_time_features(
         df_feat["wi_lag_24"] = df_feat["wi"].shift(24)
 
     return df_feat
+
+
+# Contemporaneous, target-derived, and unforecasted RES columns that cause leakage
+# or train/inference mismatch during multi-day recursive forecasting.
+NON_FEATURE_COLS = frozenset({
+    "demand",
+    "demand_diff1",
+    "demand_diff_seasonal",
+    "demand_diff_both",
+    "pv",
+    "wi",
+    "jg",
+    "oze_total",
+    "net_demand",
+    "pv_lag_24",
+    "wi_lag_1",
+    "wi_lag_24",
+})
+
+
+def get_forecast_feature_columns(
+    df_features: pd.DataFrame,
+    target_col: str = "demand",
+) -> List[str]:
+    """
+    Returns valid leak-free feature column names for multi-step recursive forecasting.
+    Excludes target, contemporaneous grid/RES measurements, and unforecasted RES lags.
+    """
+    excluded = NON_FEATURE_COLS | {target_col}
+    return [c for c in df_features.columns if c not in excluded]
+
+
+def forecast_recursive(
+    model: Any,
+    history_df: pd.DataFrame,
+    horizon_hours: int,
+    feature_cols: List[str],
+    target_col: str = "demand",
+    lags: Optional[List[int]] = None,
+    rolling_windows: Optional[List[int]] = None,
+) -> pd.Series:
+    """
+    Generates a true multi-step recursive forecast for `horizon_hours` beyond `history_df`,
+    feeding each predicted step back into the lag/rolling history without look-ahead leakage.
+    """
+    if lags is None:
+        lags = [1, 2, 3, 24, 48, 168]
+    if rolling_windows is None:
+        rolling_windows = [6, 24, 168]
+
+    # Only keep the tail required to compute the longest lag / shifted rolling window
+    lookback = max(max(lags, default=0), max(rolling_windows, default=0) + 1) + 2
+    buffer_df = history_df[[target_col]].iloc[-lookback:].copy()
+
+    preds = []
+    timestamps = []
+    for _ in range(horizon_hours):
+        next_dt = buffer_df.index.max() + pd.Timedelta(hours=1)
+        temp_df = buffer_df.copy()
+        temp_df.loc[next_dt, target_col] = np.nan
+
+        feat_df = create_time_features(
+            temp_df,
+            target_col=target_col,
+            lags=lags,
+            rolling_windows=rolling_windows,
+        )
+        x_next = feat_df.loc[[next_dt], feature_cols]
+        pred_val = float(model.predict(x_next)[0])
+
+        preds.append(pred_val)
+        timestamps.append(next_dt)
+        buffer_df.loc[next_dt, target_col] = pred_val
+        if len(buffer_df) > lookback:
+            buffer_df = buffer_df.iloc[-lookback:]
+
+    return pd.Series(preds, index=pd.DatetimeIndex(timestamps, name=history_df.index.name))
+
