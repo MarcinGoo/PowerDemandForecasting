@@ -58,36 +58,6 @@ PowerDemandForecasting/
 
 ---
 
-## How to Run
-
-1. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-2. **Fetch 12 months of PSE historical data**:
-   ```bash
-   python -m src.data_fetcher --days 400 --start-date 2025-12-13
-   ```
-
-3. **Run the notebooks in chronological order**:
-   * `notebooks/01_data_acquisition_and_eda.ipynb` (generates `data/processed/pse_hourly_data.csv` and EDA figures)
-   * `notebooks/02_sarimax_modeling.ipynb` (fits `SARIMAX` on a 60-day window and evaluates `Seasonal Naive 168h`)
-   * `notebooks/03_xgboost_modeling.ipynb` (runs 12-window rolling-origin CV, saves hourly error quantiles, trains XGBoost)
-   * `notebooks/04_model_comparison_and_insights.ipynb` (compares models and runs the 48h operational demonstration)
-
-4. **Run the 48h operational demonstration module standalone**:
-   ```bash
-   python -m src.future_forecast
-   ```
-
-5. **Run unit tests**:
-   ```bash
-   python -m unittest discover -s tests -v
-   ```
-
----
-
 ## Author
 
 **Marcin**
