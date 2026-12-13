@@ -46,8 +46,10 @@ def plot_time_series_overview(df: pd.DataFrame, figsize=(14, 8)):
         axes[2].legend(loc='upper right')
         axes[2].grid(True, linestyle='--', alpha=0.6)
 
-    axes[2].xaxis.set_major_locator(mdates.AutoDateLocator(maxticks=8))
-    axes[2].xaxis.set_major_formatter(mdates.DateFormatter('%d %b'))
+    span_days = (df.index.max() - df.index.min()).days if len(df) > 1 else 0
+    date_fmt = '%b %Y' if span_days > 90 else '%d %b'
+    axes[2].xaxis.set_major_locator(mdates.AutoDateLocator(maxticks=10))
+    axes[2].xaxis.set_major_formatter(mdates.DateFormatter(date_fmt))
     plt.setp(axes[2].get_xticklabels(), rotation=30, ha='right')
 
     plt.tight_layout()
@@ -79,8 +81,11 @@ def plot_decomposition(decomp_result, title='STL Decomposition of Power Demand (
     axes[3].set_xlabel('Timestamp')
     axes[3].grid(True, linestyle='--', alpha=0.6)
 
-    axes[3].xaxis.set_major_locator(mdates.AutoDateLocator(maxticks=8))
-    axes[3].xaxis.set_major_formatter(mdates.DateFormatter('%d %b'))
+    obs_idx = decomp_result.observed.index
+    span_days = (obs_idx.max() - obs_idx.min()).days if len(obs_idx) > 1 else 0
+    date_fmt = '%b %Y' if span_days > 90 else '%d %b'
+    axes[3].xaxis.set_major_locator(mdates.AutoDateLocator(maxticks=10))
+    axes[3].xaxis.set_major_formatter(mdates.DateFormatter(date_fmt))
     plt.setp(axes[3].get_xticklabels(), rotation=30, ha='right')
 
     plt.tight_layout()
@@ -242,4 +247,48 @@ def plot_multi_models_comparison(
     plt.setp(ax.get_xticklabels(), rotation=30, ha='right')
 
     plt.tight_layout()
+    return fig
+
+
+def plot_rolling_cv_metrics(
+    cv_df: pd.DataFrame,
+    title: str = 'Rolling-Origin Validation (72h Windows): XGBoost vs Seasonal Naive (168h)',
+    figsize=(14, 5)
+):
+    """
+    Plots per-window RMSE and MAE from rolling-origin cross-validation for XGBoost
+    against the 168h Seasonal Naive benchmark, including mean reference lines.
+    """
+    fig, axes = plt.subplots(1, 2, figsize=figsize)
+    labels = [pd.Timestamp(ts).strftime('%d %b') for ts in cv_df['val_start']]
+    x = np.arange(len(cv_df))
+
+    # 1. RMSE across windows
+    axes[0].plot(x, cv_df['snaive_RMSE'], label='Seasonal Naive (168h)', color='#7f7f7f', lw=1.8, linestyle=':', marker='o')
+    axes[0].plot(x, cv_df['xgb_RMSE'], label='XGBoost ML', color='#2ca02c', lw=2.2, marker='s')
+    axes[0].axhline(cv_df['snaive_RMSE'].mean(), color='#7f7f7f', linestyle='--', alpha=0.5, label=f"SNaive Mean: {cv_df['snaive_RMSE'].mean():.1f} MW")
+    axes[0].axhline(cv_df['xgb_RMSE'].mean(), color='#2ca02c', linestyle='--', alpha=0.5, label=f"XGBoost Mean: {cv_df['xgb_RMSE'].mean():.1f} MW")
+    axes[0].set_title('RMSE Across Rolling 72h Windows', fontweight='bold')
+    axes[0].set_xlabel('Validation Window Start')
+    axes[0].set_ylabel('RMSE [MW]')
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(labels, rotation=35, ha='right')
+    axes[0].legend(loc='upper right', fontsize=8.5)
+    axes[0].grid(True, linestyle='--', alpha=0.6)
+
+    # 2. MAE across windows
+    axes[1].plot(x, cv_df['snaive_MAE'], label='Seasonal Naive (168h)', color='#7f7f7f', lw=1.8, linestyle=':', marker='o')
+    axes[1].plot(x, cv_df['xgb_MAE'], label='XGBoost ML', color='#1f77b4', lw=2.2, marker='s')
+    axes[1].axhline(cv_df['snaive_MAE'].mean(), color='#7f7f7f', linestyle='--', alpha=0.5, label=f"SNaive Mean: {cv_df['snaive_MAE'].mean():.1f} MW")
+    axes[1].axhline(cv_df['xgb_MAE'].mean(), color='#1f77b4', linestyle='--', alpha=0.5, label=f"XGBoost Mean: {cv_df['xgb_MAE'].mean():.1f} MW")
+    axes[1].set_title('MAE Across Rolling 72h Windows', fontweight='bold')
+    axes[1].set_xlabel('Validation Window Start')
+    axes[1].set_ylabel('MAE [MW]')
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(labels, rotation=35, ha='right')
+    axes[1].legend(loc='upper right', fontsize=8.5)
+    axes[1].grid(True, linestyle='--', alpha=0.6)
+
+    fig.suptitle(title, fontsize=13, fontweight='bold', y=0.98)
+    plt.tight_layout(rect=[0, 0, 1, 0.93])
     return fig

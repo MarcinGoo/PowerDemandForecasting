@@ -1,55 +1,31 @@
-# BUSINESS REPORT: Power Demand Forecasting in KSE (PSE)
+# Executive Summary: KSE Short-Term Power Demand Forecasting
+
+> Full empirical tables, residual diagnostics, and plots are available in [BUSINESS_REPORT.md](../BUSINESS_REPORT.md).
 
 ---
 
-## 1. Business Goal
+## 1. Summary of Outcomes
 
-The primary business objective of this project is to accurately predict short-term electrical power demand (1-3 days ahead) in the National Power System (KSE) based on real data from the Polish Power Grid (PSE). 
-
-Accurate power demand forecasting is the foundation of electricity market economics. It directly addresses key operational challenges:
-* **Spinning Reserve Optimization**: Every megawatt of forecast error requires the activation of expensive intervention reserves or maintaining oversized spinning reserves in coal units. Accurate predictions help reduce these standby costs and lower CO2 emissions.
-* **Balancing RES Generation**: The growth in photovoltaic capacity creates a daily net load valley (the "Duck Curve"), requiring high flexibility from balancing units to handle sharp net load peaks in the evening.
-* **Price Risk Management**: Precise models allow energy trading companies to optimize volumes contracted on the Day-Ahead Market, minimizing their exposure to volatile Balancing Market prices.
-
----
-
-## 2. Analysis Achievements and Results
-
-The analysis and modeling phases yielded highly accurate predictions, significantly outperforming traditional linear models.
-
-### Key Performance Metrics (72h Out-of-Sample Test)
-* **XGBoost ML Regressor** emerged as the best-performing model, achieving a **MAPE error of 2.01%** (Mean Absolute Error of **343.65 MW**, RMSE of **434.39 MW**).
-* **High fit coefficient**: $R^2 = 0.9732$.
-* **Prediction accuracy of change direction**: MDA = 81.69%.
-* **Forecast Error Reduction**: The XGBoost model reduced the forecast error by **-88.6%** compared to the Seasonal Naive benchmark.
-
-### Analytical Insights
-* **Non-linear time relationships**: The Machine Learning model successfully captured complex interactions between the time of day, the day of the week, and the dynamics of industry startup on Monday mornings.
-* **Key predictive drivers**: 
-  - The profile of the same day in the previous week (lag 168 hours) proved to be the most impactful feature (39.41% impact).
-  - Thermodynamic and operational inertia of consumers (lag 1 hour) was the second most important driver (28.99% impact), followed by short-term momentum (lag 2 hours, 7.56% impact).
-
-### Financial Impact
-Reducing the uncertainty buffer by over 2,600 MW (the difference between the benchmark error and the XGBoost error) allows unnecessary conventional units operating at the technical minimum to be shut down. For a trading portfolio of 1,000 MW, reducing MAPE to ~2.0% means a significant drop in the unbalanced volume, potentially reducing balancing costs by millions of zlotys annually.
+* **Dataset Scope**: 12 months of PSE national grid telemetry (`2025-12-13` to `2026-12-13`, 8,775 hourly observations) resampled from 15-minute records, with DST transition handling and exclusion of unpublished trailing rows.
+* **Benchmarking Rigor**: Replaced the 24-hour naive baseline with a proper weekly **Seasonal Naive (168h)** benchmark and evaluated 72-hour recursive forecasts across **12 non-overlapping rolling-origin windows** (March - December 2026).
+* **Rolling-Origin Accuracy (12 x 72h Windows)**:
+  * **XGBoost ML**: Mean **MAE = 693.29 +/- 439.51 MW**, **RMSE = 866.24 +/- 515.33 MW**, **MAPE = 4.09 +/- 3.10%**.
+  * **Seasonal Naive (168h)**: Mean **MAE = 925.96 +/- 606.07 MW**, **RMSE = 1128.37 +/- 802.37 MW**, **MAPE = 5.54 +/- 4.25%**.
+  * **Net Improvement**: **-25.1% MAE** and **-23.2% RMSE** across the multi-window annual evaluation, with substantially lower error volatility.
+* **72h Holdout Snapshot (`2026-12-10` to `2026-12-13`)**: On a single stable winter week, Seasonal Naive (168h) scored `MAE = 301.69 MW` (`RMSE = 381.57 MW`), XGBoost scored `MAE = 453.66 MW` (`RMSE = 572.69 MW`, $R^2 = 0.9623$), and `SARIMAX(2,1,1)x(1,1,1,24)` (60-day window) scored `MAE = 1253.25 MW` (`RMSE = 1640.44 MW`).
+* **Operational Uncertainty Bands**: The 48-hour demonstration forecast (`2026-12-13 15:00` origin) applies hour-of-day **2.5%-97.5% empirical residual quantiles** from rolling CV rather than a constant variance band, reflecting daytime MAE near `851-891 MW` (`08:00-12:00`) versus `443-466 MW` overnight (`01:00-03:00`).
 
 ---
 
-## 3. Next Steps and Implementation Recommendations
+## 2. Current Model Limitations & Next Engineering Steps
 
-To leverage these achievements, the solution should be transitioned into a production MLOps environment. 
+The largest error spikes in rolling CV coincide with public holidays (Easter Monday in April, May 1st) and seasonal temperature/daylight transitions, because the current feature set relies solely on historical demand lags and calendar encodings.
 
-### Operational Module
-An operational forecasting module has already been built to generate load trajectories for the next 48 hours ahead with a 95% uncertainty interval (±851 MW based on the 72h out-of-sample RMSE). This module highlights critical hours (e.g., midday solar-ramp hours around 11:00-13:00) where maintaining an additional buffer is recommended.
-
-### Recommended Architecture
-For full production deployment, the following architecture and steps are recommended:
-1. **Automated Data Pipeline**: Implement an Airflow data pipeline for automatic data retrieval every 15 minutes from the PSE API.
-2. **Preprocessing & Feature Engineering**: Automate the 1-hour resampling, lag creation, and rolling window calculations.
-3. **Cyclic Retraining**: Schedule weekly model retraining in a Rolling Window with TimeSeriesSplit validation to adapt to changing seasonal behaviors.
-4. **Drift Monitoring**: Implement real-time tracking of the residual distribution using the Ljung-Box test and the MAPE metric to detect model degradation early.
-5. **Integration**: Connect the 48h forecast and confidence intervals directly to the SCADA System or Trading Dashboard for real-time decision-making.
+Recommended next phases before production deployment:
+1. **Exogenous Weather & Holiday Calendar Integration**: Add historical/forecast air temperature (e.g. Open-Meteo) and Polish public holiday / bridge-day indicators to address holiday and heating/cooling regime shifts.
+2. **Scheduled Retraining & Monitoring**: Automate daily PSE API ingestion, weekly rolling retraining, and drift tracking on out-of-sample MAE/MAPE by hour of day.
+3. **Direct Multi-Horizon or Quantile Models**: Evaluate direct quantile regression (LightGBM/XGBoost pinball loss) per forecast lead time (`h = 1..72`) to complement empirical residual quantile bands.
 
 ---
 
 **Report Author:** Marcin (@MarcinGoo)
-

@@ -2,7 +2,7 @@
 Time series utility module for statistical testing, residual diagnostics, metric calculations, and feature engineering.
 """
 
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Callable, Tuple
 import warnings
 import numpy as np
 import pandas as pd
@@ -212,7 +212,7 @@ def create_time_features(
 
     # Calendar features
     df_feat["hour"] = df_feat.index.hour
-    df_feat["dayofweek"] = df_feat.index.dayofweek
+    df_feat["dayofweek"] = df_feat.index.day_of_week
     df_feat["day"] = df_feat.index.day
     df_feat["month"] = df_feat.index.month
     df_feat["is_weekend"] = df_feat["dayofweek"].isin([5, 6]).astype(int)
@@ -320,4 +320,165 @@ def forecast_recursive(
             buffer_df = buffer_df.iloc[-lookback:]
 
     return pd.Series(preds, index=pd.DatetimeIndex(timestamps, name=history_df.index.name))
+
+
+def compute_seasonal_naive_forecast(
+    series: pd.Series,
+    horizon_index: pd.DatetimeIndex,
+    seasonal_lag: int = 168,
+) -> pd.Series:
+    """
+    Computes a true weekly seasonal naive forecast (Y_hat(t) = Y(t - seasonal_lag))
+    for `horizon_index`. With hourly data and seasonal_lag=168, each hour is
+    predicted using the same day of week and hour from 7 days earlier.
+    """
+    shifted = series.shift(seasonal_lag)
+    preds = shifted.reindex(horizon_index)
+    if preds.isna().any():
+        missing_count = int(preds.isna().sum())
+        raise ValueError(
+            f"Seasonal naive lag-{seasonal_lag} has {missing_count} missing reference values for horizon."
+        )
+    return preds
+
+
+def rolling_origin_cv(
+    df: pd.DataFrame,
+    df_features: pd.DataFrame,
+    feature_cols: List[str],
+    model_factory: Callable[[], Any],
+    horizon_hours: int = 72,
+    n_windows: int = 12,
+    min_train_hours: int = 1440,
+    test_holdout_hours: int = 72,
+    target_col: str = "demand",
+    lags: Optional[List[int]] = None,
+    rolling_windows: Optional[List[int]] = None,
+    seasonal_lag: int = 168,
+) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Runs expanding-window (rolling-origin) cross-validation using true multi-step
+    recursive forecasting for the ML model alongside the 168h seasonal naive benchmark.
+
+    Evaluates `n_windows` non-overlapping windows inside the pre-holdout dataset
+    and returns:
+      - metrics_df: per-window metrics for both ML and Seasonal Naive 168h
+      - residuals_df: per-hour out-of-sample errors (actual - pred) for quantile CIs
+    """
+    if lags is None:
+        lags = [1, 2, 3, 24, 48, 168]
+    if rolling_windows is None:
+        rolling_windows = [6, 24, 168]
+
+    cv_end_idx = len(df) - test_holdout_hours
+    if cv_end_idx - horizon_hours < min_train_hours:
+        raise ValueError(
+            f"Insufficient history ({cv_end_idx}h) for min_train_hours={min_train_hours} and horizon={horizon_hours}."
+        )
+
+    first_cutoff_pos = min_train_hours
+    last_cutoff_pos = cv_end_idx - horizon_hours
+    total_span = last_cutoff_pos - first_cutoff_pos
+
+    if n_windows <= 1 or total_span < horizon_hours:
+        cutoff_positions = [last_cutoff_pos]
+    else:
+        max_non_overlapping = max(1, total_span // horizon_hours + 1)
+        actual_windows = min(n_windows, max_non_overlapping)
+        cutoff_positions = np.linspace(first_cutoff_pos, last_cutoff_pos, num=actual_windows, dtype=int).tolist()
+
+    metrics_rows = []
+    residual_rows = []
+
+    for window_idx, cutoff_pos in enumerate(cutoff_positions, start=1):
+        cutoff_ts = df.index[cutoff_pos - 1]
+        val_slice = df.iloc[cutoff_pos : cutoff_pos + horizon_hours]
+        val_index = val_slice.index
+        y_val = val_slice[target_col]
+
+        train_feat = df_features.loc[:cutoff_ts]
+        X_tr = train_feat[feature_cols]
+        y_tr = train_feat[target_col]
+
+        model = model_factory()
+        model.fit(X_tr, y_tr)
+
+        hist_raw = df.iloc[:cutoff_pos]
+        y_pred_ml = forecast_recursive(
+            model=model,
+            history_df=hist_raw,
+            horizon_hours=horizon_hours,
+            feature_cols=feature_cols,
+            target_col=target_col,
+            lags=lags,
+            rolling_windows=rolling_windows,
+        )
+        y_pred_snaive = compute_seasonal_naive_forecast(
+            df[target_col],
+            horizon_index=val_index,
+            seasonal_lag=seasonal_lag,
+        )
+
+        m_ml = calculate_metrics(y_val.values, y_pred_ml.values)
+        m_sn = calculate_metrics(y_val.values, y_pred_snaive.values)
+
+        metrics_rows.append({
+            "window": window_idx,
+            "train_hours": len(train_feat),
+            "val_start": val_index.min(),
+            "val_end": val_index.max(),
+            "xgb_RMSE": m_ml["RMSE"],
+            "xgb_MAE": m_ml["MAE"],
+            "xgb_MAPE": m_ml["MAPE [%]"],
+            "xgb_WAPE": m_ml["WAPE [%]"],
+            "xgb_R2": m_ml["R2"],
+            "xgb_MDA": m_ml["MDA [%]"],
+            "snaive_RMSE": m_sn["RMSE"],
+            "snaive_MAE": m_sn["MAE"],
+            "snaive_MAPE": m_sn["MAPE [%]"],
+            "snaive_WAPE": m_sn["WAPE [%]"],
+            "snaive_R2": m_sn["R2"],
+            "snaive_MDA": m_sn["MDA [%]"],
+        })
+
+        errors = y_val.values - y_pred_ml.values
+        for ts, actual_val, pred_val, err_val in zip(val_index, y_val.values, y_pred_ml.values, errors):
+            residual_rows.append({
+                "window": window_idx,
+                "timestamp": ts,
+                "hour": int(ts.hour),
+                "actual": float(actual_val),
+                "pred": float(pred_val),
+                "error": float(err_val),
+                "abs_error": float(abs(err_val)),
+            })
+
+    return pd.DataFrame(metrics_rows), pd.DataFrame(residual_rows)
+
+
+def compute_hourly_quantile_intervals(
+    residuals_df: pd.DataFrame,
+    lower_q: float = 0.025,
+    upper_q: float = 0.975,
+) -> pd.DataFrame:
+    """
+    Computes empirical error quantiles (default 2.5th and 97.5th percentiles for a 95% interval)
+    grouped by hour of day (0..23) from out-of-sample rolling-origin residuals (actual - pred).
+    """
+    if residuals_df.empty:
+        raise ValueError("residuals_df cannot be empty when computing hourly quantile intervals.")
+
+    grouped = residuals_df.groupby("hour")["error"]
+    quantiles_df = pd.DataFrame({
+        "q_lower": grouped.quantile(lower_q),
+        "q_upper": grouped.quantile(upper_q),
+        "median_error": grouped.median(),
+        "mae_mw": residuals_df.groupby("hour")["abs_error"].mean(),
+        "rmse_mw": residuals_df.groupby("hour")["error"].apply(lambda s: float(np.sqrt(np.mean(s ** 2)))),
+        "n_samples": grouped.count(),
+    })
+    quantiles_df.index = quantiles_df.index.astype(int)
+    quantiles_df.index.name = "hour"
+    return quantiles_df.reindex(range(24))
+
 
