@@ -1,0 +1,27 @@
+variant,window,val_start,MAE,RMSE,MAPE,coverage_95,converged
+"previous: last 60 days, no weekly cycle",1,2026-03-13 00:00:00,2367.16,2893.47,15.08,1.0,True
+"previous: last 60 days, no weekly cycle",2,2026-04-06 12:00:00,4930.21,5572.34,25.87,0.7361111111111112,True
+"previous: last 60 days, no weekly cycle",3,2026-05-01 00:00:00,2603.1,2791.72,17.88,0.9583333333333334,True
+"previous: last 60 days, no weekly cycle",4,2026-05-25 12:00:00,584.23,708.81,3.13,1.0,True
+"previous: last 60 days, no weekly cycle",5,2026-06-19 01:00:00,1927.54,2395.03,12.24,1.0,True
+"previous: last 60 days, no weekly cycle",6,2026-07-13 13:00:00,577.96,683.56,3.36,1.0,True
+"previous: last 60 days, no weekly cycle",7,2026-08-07 01:00:00,1795.39,2275.12,11.81,0.8472222222222222,False
+"previous: last 60 days, no weekly cycle",8,2026-08-31 13:00:00,565.48,715.85,3.02,1.0,True
+"previous: last 60 days, no weekly cycle",9,2026-09-25 02:00:00,2299.68,2877.79,14.65,1.0,False
+"previous: last 60 days, no weekly cycle",10,2026-10-19 14:00:00,634.04,889.32,3.04,1.0,True
+"previous: last 60 days, no weekly cycle",11,2026-11-13 02:00:00,2101.03,2631.91,11.68,1.0,True
+"previous: last 60 days, no weekly cycle",12,2026-12-07 15:00:00,1051.19,1225.68,4.86,1.0,True
+"previous: last 60 days, no weekly cycle",final,2026-12-10 15:00:00,1249.45,1719.2,6.35,1.0,True
+selected: weekly difference,1,2026-03-13 00:00:00,586.91,663.32,3.64,1.0,True
+selected: weekly difference,2,2026-04-06 12:00:00,1719.12,1940.93,9.03,0.9722222222222222,True
+selected: weekly difference,3,2026-05-01 00:00:00,1791.31,2086.6,12.1,0.7638888888888888,True
+selected: weekly difference,4,2026-05-25 12:00:00,410.16,557.34,2.19,1.0,True
+selected: weekly difference,5,2026-06-19 01:00:00,842.94,1001.04,5.01,1.0,True
+selected: weekly difference,6,2026-07-13 13:00:00,542.34,652.6,2.88,1.0,True
+selected: weekly difference,7,2026-08-07 01:00:00,795.97,1026.17,4.8,1.0,True
+selected: weekly difference,8,2026-08-31 13:00:00,398.49,533.31,2.16,1.0,True
+selected: weekly difference,9,2026-09-25 02:00:00,473.2,613.07,2.74,1.0,True
+selected: weekly difference,10,2026-10-19 14:00:00,439.41,652.46,2.12,1.0,True
+selected: weekly difference,11,2026-11-13 02:00:00,291.58,367.48,1.61,1.0,True
+selected: weekly difference,12,2026-12-07 15:00:00,490.4,626.62,2.28,1.0,True
+selected: weekly difference,final,2026-12-10 15:00:00,316.4,379.66,1.49,1.0,True
