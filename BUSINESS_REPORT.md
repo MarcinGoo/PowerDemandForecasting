@@ -20,7 +20,7 @@ The analysis and modeling phases were evaluated across 12 months of PSE data (`2
 ### Key Performance Metrics (12-Window Rolling CV & 72h Test)
 * **XGBoost ML Regressor** emerged as the best-performing model across 12 rolling 72h windows (March-December 2026), achieving a mean **MAPE of 4.09%** (**MAE = 693.29 MW**, **RMSE = 866.24 MW** +/- 515.33 MW).
 * **Forecast Error Reduction**: Compared to the weekly **Seasonal Naive (168h)** benchmark (MAE = **925.96 MW**, RMSE = **1128.37 MW**, MAPE = **5.54%**), XGBoost reduced mean forecast error by **25.1% (MAE)** and **23.2% (RMSE)**.
-* **Final 72h Out-of-Sample Test**: On the latest December window (`2026-12-10` to `2026-12-13`), XGBoost achieved **MAPE = 2.21%** (**MAE = 453.66 MW**, **RMSE = 572.69 MW**, $R^2 = 0.9623$, **MDA = 92.96%**), outperforming **SARIMAX** (**MAE = 1253.25 MW**, **RMSE = 1640.44 MW**, MAPE = **6.34%**), while Seasonal Naive (168h) scored **MAE = 301.69 MW** on that stable winter week.
+* **Final 72h Out-of-Sample Test**: On the latest December window (`2026-12-10` to `2026-12-13`), XGBoost achieved **MAPE = 2.21%** (**MAE = 453.66 MW**, **RMSE = 572.69 MW**, $R^2 = 0.9623$, **MDA = 92.96%**), outperforming **SARIMA** (**MAE = 1249.45 MW**, **RMSE = 1719.20 MW**, MAPE = **6.35%**), while Seasonal Naive (168h) scored **MAE = 301.69 MW** on that stable winter week.
 
 ![Multi-Model Forecast Comparison](reports/figures/05_multi_model_forecast_comparison.png)
 

@@ -16,7 +16,7 @@ A Data Science and Time Series Forecasting project dedicated to short-term elect
 * **72h Holdout Window (`2026-12-10` to `2026-12-13`)**:
   * **Seasonal Naive (168h)**: MAE = 301.69 MW, RMSE = 381.57 MW, MAPE = 1.47%, $R^2$ = 0.9833.
   * **XGBoost ML Regressor**: MAE = 453.66 MW, RMSE = 572.69 MW, MAPE = 2.21%, $R^2$ = 0.9623.
-  * **SARIMAX(2,1,1)x(1,1,1,24)** (60-day window + exogenous RES): MAE = 1253.25 MW, RMSE = 1640.44 MW, MAPE = 6.34%, $R^2$ = 0.6909.
+  * **SARIMA(2,1,1)x(1,1,1,24)** (60-day window, demand history only): MAE = 1249.45 MW, RMSE = 1719.20 MW, MAPE = 6.35%, $R^2$ = 0.6605.
 * **Uncertainty Quantification**: The 48-hour operational demonstration forecast uses empirical **hour-of-day 95% error quantiles** (2.5th and 97.5th percentiles from rolling-origin out-of-sample residuals) rather than a constant $\pm 1.96 \times \text{RMSE}$ band, reflecting higher midday/evening forecast variance (`891 MW` MAE at 12:00 vs `443 MW` at 02:00).
 
 ---
@@ -32,12 +32,12 @@ PowerDemandForecasting/
 │       ├── pse_hourly_data.csv                    # 1h resampled time series (8,775 hours)
 │       ├── rolling_cv_metrics.csv                 # 12-window rolling-origin CV metrics
 │       ├── hourly_error_quantiles.csv             # Per-hour empirical 2.5% / 97.5% error quantiles
-│       ├── predictions_sarimax.csv                # 72h holdout: actual, SNaive 168h, SARIMAX
+│       ├── predictions_sarimax.csv                # 72h holdout: actual, SNaive 168h, SARIMA
 │       ├── predictions_xgboost.csv                # 72h holdout: actual, XGBoost recursive
 │       └── future_forecast_48h.csv                # 48h demonstration forecast with hourly bounds
 ├── notebooks/
 │   ├── 01_data_acquisition_and_eda.ipynb          # EDA, Duck Curve, STL decomposition, ADF/KPSS tests
-│   ├── 02_sarimax_modeling.ipynb                  # statsmodels SARIMAX (60d window) + SNaive 168h + diagnostics
+│   ├── 02_sarimax_modeling.ipynb                  # statsmodels SARIMA (60d window) + SNaive 168h + diagnostics
 │   ├── 03_xgboost_modeling.ipynb                  # Leak-free features + 12-window rolling CV + XGBoost
 │   └── 04_model_comparison_and_insights.ipynb     # Model comparison, hourly error quantiles & 48h forecast
 ├── reports/
