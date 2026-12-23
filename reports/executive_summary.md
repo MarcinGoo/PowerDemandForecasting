@@ -12,7 +12,7 @@
   * **XGBoost ML**: Mean **MAE = 693.29 +/- 439.51 MW**, **RMSE = 866.24 +/- 515.33 MW**, **MAPE = 4.09 +/- 3.10%**.
   * **Seasonal Naive (168h)**: Mean **MAE = 925.96 +/- 606.07 MW**, **RMSE = 1128.37 +/- 802.37 MW**, **MAPE = 5.54 +/- 4.25%**.
   * **Net Improvement**: **-25.1% MAE** and **-23.2% RMSE** across the multi-window annual evaluation, with substantially lower error volatility.
-* **72h Holdout Snapshot (`2026-12-10` to `2026-12-13`)**: On a single stable winter week, Seasonal Naive (168h) scored `MAE = 301.69 MW` (`RMSE = 381.57 MW`), XGBoost scored `MAE = 453.66 MW` (`RMSE = 572.69 MW`, $R^2 = 0.9623$), and `SARIMAX(2,1,1)x(1,1,1,24)` (60-day window) scored `MAE = 1253.25 MW` (`RMSE = 1640.44 MW`).
+* **72h Holdout Snapshot (`2026-12-10` to `2026-12-13`)**: On a single stable winter week, Seasonal Naive (168h) scored `MAE = 301.69 MW` (`RMSE = 381.57 MW`), XGBoost scored `MAE = 453.66 MW` (`RMSE = 572.69 MW`, $R^2 = 0.9623$), and `SARIMA(2,1,1)x(1,1,1,24)` (60-day window) scored `MAE = 1249.45 MW` (`RMSE = 1719.20 MW`).
 * **Operational Uncertainty Bands**: The 48-hour demonstration forecast (`2026-12-13 15:00` origin) applies hour-of-day **2.5%-97.5% empirical residual quantiles** from rolling CV rather than a constant variance band, reflecting daytime MAE near `851-891 MW` (`08:00-12:00`) versus `443-466 MW` overnight (`01:00-03:00`).
 
 ---
