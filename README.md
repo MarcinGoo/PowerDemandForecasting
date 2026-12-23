@@ -15,6 +15,7 @@ A Data Science and Time Series Forecasting project dedicated to short-term elect
   * **Relative Improvement**: XGBoost reduces mean error across the year by **21.2% (MAE)** and **20.9% (RMSE)** compared to the weekly naive baseline, with lower variance across regimes (notebook run, seed 42).
   * **Seed Robustness**: Over 10 random seeds the mean MAE is **741.8 MW** (range 691.9-776.5), a **19.9%** reduction versus the weekly naive baseline.
   * **SARIMA on the Same Windows**: Mean **MAE = 1786.4 MW**, worse than the weekly naive baseline. Adding solar and wind output lagged by 72h or 168h raises it to 1972.7 and 2038.6 MW.
+  * **Hyperparameter Grid Search**: 27 settings were scored on 11 separate tuning windows. The best one (depth 5, learning rate 0.1, 300 trees) scored 622.1 MW there versus 676.5 MW for the current setting, but its lead came from a single window. On the 12 evaluation windows it was worse (810.1 versus 741.8 MW over 10 seeds), so the current setting was kept.
   * **Holiday Sensitivity**: Two public-holiday flags lower the 10-seed mean MAE to **652.0 MW**, mostly in the Easter and early-May windows. They are not part of the main model.
 * **72h Holdout Window (`2026-12-10` to `2026-12-13`)**:
   * **Seasonal Naive (168h)**: MAE = 301.69 MW, RMSE = 381.57 MW, MAPE = 1.47%, $R^2$ = 0.9833.
@@ -38,6 +39,8 @@ PowerDemandForecasting/
 │       ├── predictions_sarimax.csv                # 72h holdout: actual, SNaive 168h, SARIMA
 │       ├── predictions_xgboost.csv                # 72h holdout: actual, XGBoost recursive
 │       ├── xgb_seed_robustness.csv                # XGBoost results for 10 random seeds
+│       ├── xgb_grid_search.csv                    # Grid search: MAE per setting, tuning window and seed
+│       ├── xgb_grid_winner_evaluation.csv         # Best grid setting on the 12 CV windows, 10 random seeds
 │       ├── sarima_rolling_cv.csv                  # SARIMA on the 12 CV windows, with and without lagged RES
 │       ├── holiday_sensitivity.csv                # XGBoost with holiday flags, 10 random seeds
 │       └── future_forecast_48h.csv                # 48h demonstration forecast with hourly bounds
@@ -53,6 +56,7 @@ PowerDemandForecasting/
 │   ├── __init__.py
 │   ├── data_fetcher.py                            # PSE API ingestion with TLS verification & DST handling
 │   ├── holiday_sensitivity.py                     # Optional check: public-holiday flags in XGBoost
+│   ├── hyperparameter_tuning.py                   # XGBoost grid search on separate tuning windows
 │   ├── robustness_checks.py                       # 10-seed XGBoost, interval coverage, SARIMA on 12 windows
 │   ├── future_forecast.py                         # 48h operational demonstration forecast generator
 │   ├── time_series_utils.py                       # Stationarity/residual tests, rolling CV, metrics, features
@@ -74,6 +78,7 @@ Python 3.13. `requirements.txt` pins the exact versions used.
 pip install -r requirements.txt
 python -m unittest discover -s tests
 python -m src.robustness_checks      # 10-seed XGBoost, interval coverage, SARIMA on 12 windows
+python -m src.hyperparameter_tuning  # XGBoost grid search, about 6 minutes on 4 cores
 python -m src.holiday_sensitivity    # optional holiday check
 ```
 
