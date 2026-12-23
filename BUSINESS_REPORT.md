@@ -18,9 +18,10 @@ Accurate power demand forecasting is the foundation of electricity market econom
 The analysis and modeling phases were evaluated across 12 months of PSE data (`2025-12-13` to `2026-12-13`), yielding consistent accuracy gains over both linear and seasonal naive baselines.
 
 ### Key Performance Metrics (12-Window Rolling CV & 72h Test)
-* **XGBoost ML Regressor** emerged as the best-performing model across 12 rolling 72h windows (March-December 2026), achieving a mean **MAPE of 4.30%** (**MAE = 729.48 MW**, **RMSE = 892.90 MW** +/- 506.05 MW).
+* **XGBoost ML Regressor**, across 12 rolling 72h windows (March-December 2026), achieved a mean **MAPE of 4.30%** (**MAE = 729.48 MW**, **RMSE = 892.90 MW** +/- 506.05 MW).
 * **Forecast Error Reduction**: Compared to the weekly **Seasonal Naive (168h)** benchmark (MAE = **925.96 MW**, RMSE = **1128.37 MW**, MAPE = **5.54%**), XGBoost reduced mean forecast error by **21.2% (MAE)** and **20.9% (RMSE)**.
-* **Final 72h Out-of-Sample Test**: On the latest December window (`2026-12-10` to `2026-12-13`), XGBoost achieved **MAPE = 1.82%** (**MAE = 377.27 MW**, **RMSE = 536.13 MW**, $R^2 = 0.9670$, **MDA = 97.18%**), outperforming **SARIMA** (**MAE = 1249.45 MW**, **RMSE = 1719.20 MW**, MAPE = **6.35%**), while Seasonal Naive (168h) scored **MAE = 301.69 MW** on that stable winter week.
+* **SARIMA** with a weekly cycle, trained on the full history, performs at the same level on these windows: **MAE = 731.82 MW**, **RMSE = 893.41 MW**, **MAPE = 4.21%**.
+* **Final 72h Out-of-Sample Test**: On the latest December window (`2026-12-10` to `2026-12-13`), XGBoost achieved **MAPE = 1.82%** (**MAE = 377.27 MW**, **RMSE = 536.13 MW**, $R^2 = 0.9670$, **MDA = 97.18%**). On that stable winter week **SARIMA** (**MAE = 316.40 MW**, **RMSE = 379.66 MW**, MAPE = **1.49%**) and Seasonal Naive (168h) (**MAE = 301.69 MW**) were both more accurate.
 
 ![Multi-Model Forecast Comparison](reports/figures/05_multi_model_forecast_comparison.png)
 

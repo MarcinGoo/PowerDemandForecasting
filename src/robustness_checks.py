@@ -5,19 +5,15 @@ Robustness checks behind the reported results.
    model subsamples rows and columns and a single seed is not representative.
 2. Prediction intervals: coverage of the hour-of-day 95% bands on windows that were
    not used to estimate them (leave-one-window-out).
-3. SARIMA: the same 12 windows as XGBoost, for demand history only and for lagged
-   PV/wind inputs (the only PV/wind values known at the forecast origin).
 
 Run from repository root:
     python -m src.robustness_checks
 """
 
-import warnings
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
 import numpy as np
 import pandas as pd
-from statsmodels.tsa.statespace.sarimax import SARIMAX
 from xgboost import XGBRegressor
 
 from src.time_series_utils import (
@@ -33,7 +29,6 @@ DATA_PATH = "data/processed/pse_hourly_data.csv"
 SEEDS = range(10)
 HORIZON = 72
 MIN_TRAIN_HOURS = 2160
-SARIMA_TRAIN_HOURS = 60 * 24
 
 
 def make_xgb(seed: int) -> XGBRegressor:
@@ -90,45 +85,9 @@ def evaluate_seeds(df: pd.DataFrame, model_factory: Callable[[int], Any] = make_
     return pd.DataFrame(rows).round(4)
 
 
-def evaluate_sarima(df: pd.DataFrame, res_lag: Optional[int] = None) -> pd.DataFrame:
-    """SARIMA(2,1,1)x(1,1,1,24) on the 12 CV windows; `res_lag` adds PV/wind lagged by that many hours."""
-    df = df.asfreq("h")
-    exog = None if res_lag is None else df[["pv", "wi"]].shift(res_lag)
-    cutoffs = np.linspace(MIN_TRAIN_HOURS, len(df) - 2 * HORIZON, num=12, dtype=int)
-    rows = []
-    for window, cut in enumerate(cutoffs, start=1):
-        train, test = slice(cut - SARIMA_TRAIN_HOURS, cut), slice(cut, cut + HORIZON)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            fitted = SARIMAX(
-                df["demand"].iloc[train],
-                exog=None if exog is None else exog.iloc[train],
-                order=(2, 1, 1),
-                seasonal_order=(1, 1, 1, 24),
-                enforce_stationarity=False,
-                enforce_invertibility=False,
-            ).fit(disp=False, maxiter=60)
-        pred = fitted.forecast(HORIZON, exog=None if exog is None else exog.iloc[test])
-        m = calculate_metrics(df["demand"].iloc[test], pred)
-        rows.append({
-            "variant": "demand only" if res_lag is None else f"PV/wind lagged {res_lag}h",
-            "window": window,
-            "val_start": df.index[cut],
-            "MAE": m["MAE"],
-            "RMSE": m["RMSE"],
-            "MAPE": m["MAPE [%]"],
-            "converged": bool(fitted.mle_retvals["converged"]),
-        })
-    return pd.DataFrame(rows)
-
-
 if __name__ == "__main__":
     data = pd.read_csv(DATA_PATH, index_col="dtime", parse_dates=True)
 
     seeds = evaluate_seeds(data)
     seeds.to_csv("data/processed/xgb_seed_robustness.csv", index=False)
     print(seeds.iloc[:, :8].describe().loc[["mean", "std", "min", "max"]].round(3).to_string())
-
-    sarima = pd.concat([evaluate_sarima(data, lag) for lag in (None, 72, 168)], ignore_index=True)
-    sarima.to_csv("data/processed/sarima_rolling_cv.csv", index=False)
-    print(sarima.groupby("variant")[["MAE", "RMSE", "MAPE", "converged"]].mean().round(2).to_string())
