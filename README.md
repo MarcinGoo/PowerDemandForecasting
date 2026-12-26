@@ -10,14 +10,16 @@ A Data Science and Time Series Forecasting project dedicated to short-term elect
 
 * **Evaluation Setup**: Models are evaluated on true 72-hour recursive multi-step forecasting (no look-ahead leakage; contemporaneous RES and unforecasted RES lags are excluded) against a proper weekly **Seasonal Naive (168h)** benchmark ($Y_t = Y_{t-168}$).
 * **12-Window Rolling-Origin Cross-Validation (March - December 2026, 72h Windows)**:
-  * **XGBoost ML Regressor**: Mean **MAE = 693.29 +/- 439.51 MW**, **RMSE = 866.24 +/- 515.33 MW**, **MAPE = 4.09 +/- 3.10%**, **$R^2$ = 0.72 +/- 0.60**.
+  * **XGBoost ML Regressor**: Mean **MAE = 748.98 +/- 444.94 MW**, **RMSE = 939.15 +/- 522.22 MW**, **MAPE = 4.46 +/- 3.13%**, **$R^2$ = 0.70 +/- 0.50**.
   * **Seasonal Naive (168h)**: Mean **MAE = 925.96 +/- 606.07 MW**, **RMSE = 1128.37 +/- 802.37 MW**, **MAPE = 5.54 +/- 4.25%**, **$R^2$ = 0.58 +/- 0.78**.
-  * **Relative Improvement**: XGBoost reduces mean error across the year by **25.1% (MAE)** and **23.2% (RMSE)** compared to the weekly naive baseline, with lower variance across regimes.
+  * **Relative Improvement**: XGBoost reduces mean error across the year by **19.1% (MAE)** and **16.8% (RMSE)** compared to the weekly naive baseline, with lower variance across regimes.
+  * **Hyperparameter Grid Search**: 80 XGBoost settings were scored on 19 tuning windows that do not overlap the 12 evaluation windows or the holdout (3 seeds). The best mean MAE was **721.9 MW** for depth 4, learning rate 0.03 and 500 trees. These settings are used in all reported XGBoost results.
+  * **Seed Check**: Over 10 random seeds, the 12-window mean MAE ranges from **684.6 to 805.0 MW** (mean 739.2 MW).
 * **72h Holdout Window (`2026-12-10` to `2026-12-13`)**:
   * **Seasonal Naive (168h)**: MAE = 301.69 MW, RMSE = 381.57 MW, MAPE = 1.47%, $R^2$ = 0.9833.
-  * **XGBoost ML Regressor**: MAE = 453.66 MW, RMSE = 572.69 MW, MAPE = 2.21%, $R^2$ = 0.9623.
+  * **XGBoost ML Regressor**: MAE = 591.97 MW, RMSE = 833.23 MW, MAPE = 2.75%, $R^2$ = 0.9202.
   * **SARIMA(2,1,1)x(1,1,1,24)** (60-day window, demand history only): MAE = 1249.45 MW, RMSE = 1719.20 MW, MAPE = 6.35%, $R^2$ = 0.6605.
-* **Uncertainty Quantification**: The 48-hour operational demonstration forecast uses empirical **hour-of-day 95% error quantiles** (2.5th and 97.5th percentiles from rolling-origin out-of-sample residuals) rather than a constant $\pm 1.96 \times \text{RMSE}$ band, reflecting higher midday/evening forecast variance (`891 MW` MAE at 12:00 vs `443 MW` at 02:00).
+* **Uncertainty Quantification**: The 48-hour operational demonstration forecast uses empirical **hour-of-day 95% error quantiles** (2.5th and 97.5th percentiles from rolling-origin out-of-sample residuals) rather than a constant $\pm 1.96 \times \text{RMSE}$ band, reflecting higher midday/evening forecast variance (`1007 MW` MAE at 12:00 vs `475 MW` at 02:00).
 
 ---
 
@@ -32,6 +34,8 @@ PowerDemandForecasting/
 │       ├── pse_hourly_data.csv                    # 1h resampled time series (8,775 hours)
 │       ├── rolling_cv_metrics.csv                 # 12-window rolling-origin CV metrics
 │       ├── hourly_error_quantiles.csv             # Per-hour empirical 2.5% / 97.5% error quantiles
+│       ├── xgb_grid_search.csv                    # Grid search: MAE per setting, tuning window and seed
+│       ├── xgb_seed_check.csv                     # 12-window mean MAE for 10 random seeds
 │       ├── predictions_sarimax.csv                # 72h holdout: actual, SNaive 168h, SARIMA
 │       ├── predictions_xgboost.csv                # 72h holdout: actual, XGBoost recursive
 │       └── future_forecast_48h.csv                # 48h demonstration forecast with hourly bounds
@@ -47,6 +51,9 @@ PowerDemandForecasting/
 │   ├── __init__.py
 │   ├── data_fetcher.py                            # PSE API ingestion with TLS verification & DST handling
 │   ├── future_forecast.py                         # 48h operational demonstration forecast generator
+│   ├── hyperparameter_tuning.py                   # XGBoost grid search on separate tuning windows
+│   ├── model_params.py                            # Settings of the final XGBoost model
+│   ├── seed_check.py                              # Final XGBoost model with 10 random seeds
 │   ├── time_series_utils.py                       # Stationarity/residual tests, rolling CV, metrics, features
 │   └── visualization.py                           # Diagnostic, CV stability, and forecast plots
 ├── tests/

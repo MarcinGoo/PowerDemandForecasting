@@ -14,6 +14,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 from xgboost import XGBRegressor
+from src.model_params import XGB_PARAMS
 from src.time_series_utils import (
     create_time_features,
     forecast_recursive,
@@ -41,14 +42,7 @@ def _load_or_compute_hourly_quantiles(
             return q_df
 
     def model_factory():
-        return XGBRegressor(
-            n_estimators=300,
-            learning_rate=0.03,
-            max_depth=5,
-            subsample=0.85,
-            colsample_bytree=0.85,
-            random_state=42,
-        )
+        return XGBRegressor(**XGB_PARAMS)
 
     min_train = min(1440, max(336, len(df) // 2))
     _, residuals_df = rolling_origin_cv(
@@ -103,14 +97,7 @@ def generate_future_forecast(
     y_all = df_feat["demand"]
 
     # Fit final model on all historical observations
-    model = XGBRegressor(
-        n_estimators=300,
-        learning_rate=0.03,
-        max_depth=5,
-        subsample=0.85,
-        colsample_bytree=0.85,
-        random_state=42,
-    )
+    model = XGBRegressor(**XGB_PARAMS)
     model.fit(X_all, y_all)
 
     # Recursive multi-step forecasting
