@@ -7,6 +7,9 @@ three random seeds:
   - 11 windows placed midway between the 12 evaluation windows.
 The tuning windows share no hour with the 12 evaluation windows or the final 72h test.
 
+The settings are selected separately before each evaluation window with
+select_params, which uses only tuning windows that ended before that window starts.
+
 Run from repository root:
     python -m src.hyperparameter_tuning
 """
@@ -89,8 +92,27 @@ def score(job: tuple) -> list[dict]:
 
 
 def summarise(scores: pd.DataFrame) -> pd.DataFrame:
-    """Mean MAE per setting over all tuning windows and seeds, best first."""
+    """Mean MAE per setting over the given tuning windows and seeds, best first."""
     return scores.groupby(GRID_COLS)["mae"].mean().reset_index().sort_values("mae", ignore_index=True)
+
+
+def select_params(scores: pd.DataFrame, forecast_start: pd.Timestamp) -> tuple[dict, int]:
+    """
+    Best settings for a forecast that starts at `forecast_start`, and the number of tuning
+    windows used. Only windows that ended before `forecast_start` are used (no look-ahead).
+    """
+    window_end = pd.to_datetime(scores["val_start"]) + pd.Timedelta(hours=HORIZON)
+    past = scores[window_end <= pd.Timestamp(forecast_start)]
+    if past.empty:
+        raise ValueError(f"No tuning window ended before {forecast_start}.")
+    best = summarise(past).iloc[0]
+    params = {
+        **XGB_PARAMS,
+        "max_depth": int(best["max_depth"]),
+        "learning_rate": float(best["learning_rate"]),
+        "n_estimators": int(best["n_estimators"]),
+    }
+    return params, past["val_start"].nunique()
 
 
 if __name__ == "__main__":

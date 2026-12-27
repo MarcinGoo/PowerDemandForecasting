@@ -355,6 +355,7 @@ def rolling_origin_cv(
     lags: Optional[List[int]] = None,
     rolling_windows: Optional[List[int]] = None,
     seasonal_lag: int = 168,
+    window_model_factory: Optional[Callable[[pd.Timestamp], Any]] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """
     Runs expanding-window (rolling-origin) cross-validation using true multi-step
@@ -364,6 +365,9 @@ def rolling_origin_cv(
     and returns:
       - metrics_df: per-window metrics for both ML and Seasonal Naive 168h
       - residuals_df: per-hour out-of-sample errors (actual - pred) for quantile CIs
+
+    If `window_model_factory` is given, it builds the model for each window from the
+    window start, so settings can be selected separately using only earlier data.
     """
     if lags is None:
         lags = [1, 2, 3, 24, 48, 168]
@@ -400,7 +404,7 @@ def rolling_origin_cv(
         X_tr = train_feat[feature_cols]
         y_tr = train_feat[target_col]
 
-        model = model_factory()
+        model = window_model_factory(val_index[0]) if window_model_factory else model_factory()
         model.fit(X_tr, y_tr)
 
         hist_raw = df.iloc[:cutoff_pos]

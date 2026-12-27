@@ -1,4 +1,4 @@
-"""Settings of the final XGBoost model, selected with src/hyperparameter_tuning.py."""
+"""Settings of the final XGBoost model, selected on all tuning windows (src/hyperparameter_tuning.py)."""
 
 XGB_PARAMS = {
     "n_estimators": 500,
