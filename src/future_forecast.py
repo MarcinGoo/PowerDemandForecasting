@@ -14,6 +14,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 from xgboost import XGBRegressor
+from src.hyperparameter_tuning import MIN_TRAIN_HOURS, select_params
 from src.model_params import XGB_PARAMS
 from src.time_series_utils import (
     create_time_features,
@@ -29,31 +30,36 @@ def _load_or_compute_hourly_quantiles(
     df_feat: pd.DataFrame,
     feature_cols: list,
     quantiles_path: Optional[str],
+    grid_scores_path: str,
     lags: list,
     rolling_windows: list,
 ) -> pd.DataFrame:
     """
     Loads precomputed per-hour residual quantiles if available, or estimates them
-    via rolling-origin out-of-sample cross-validation.
+    via rolling-origin out-of-sample cross-validation. The settings are selected before
+    each window, using only tuning windows that ended before it starts.
     """
     if quantiles_path and os.path.exists(quantiles_path):
         q_df = pd.read_csv(quantiles_path, index_col="hour")
         if {"q_lower", "q_upper"}.issubset(q_df.columns) and len(q_df) == 24:
             return q_df
 
-    def model_factory():
-        return XGBRegressor(**XGB_PARAMS)
+    grid_scores = pd.read_csv(grid_scores_path)
 
-    min_train = min(1440, max(336, len(df) // 2))
+    def tuned_model(window_start):
+        params, _ = select_params(grid_scores, window_start)
+        return XGBRegressor(**params)
+
     _, residuals_df = rolling_origin_cv(
         df=df,
         df_features=df_feat,
         feature_cols=feature_cols,
-        model_factory=model_factory,
+        model_factory=None,
+        window_model_factory=tuned_model,
         horizon_hours=72,
         n_windows=12,
-        min_train_hours=min_train,
-        test_holdout_hours=0,
+        min_train_hours=MIN_TRAIN_HOURS,
+        test_holdout_hours=72,
         target_col="demand",
         lags=lags,
         rolling_windows=rolling_windows,
@@ -89,6 +95,7 @@ def generate_future_forecast(
         df_feat=df_feat,
         feature_cols=feature_cols,
         quantiles_path=quantiles_path,
+        grid_scores_path=os.path.join(os.path.dirname(data_path), "xgb_grid_search.csv"),
         lags=lags,
         rolling_windows=rolling_windows,
     )

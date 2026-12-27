@@ -13,7 +13,7 @@ A Data Science and Time Series Forecasting project dedicated to short-term elect
   * **XGBoost ML Regressor**: Mean **MAE = 748.98 +/- 444.94 MW**, **RMSE = 939.15 +/- 522.22 MW**, **MAPE = 4.46 +/- 3.13%**, **$R^2$ = 0.70 +/- 0.50**.
   * **Seasonal Naive (168h)**: Mean **MAE = 925.96 +/- 606.07 MW**, **RMSE = 1128.37 +/- 802.37 MW**, **MAPE = 5.54 +/- 4.25%**, **$R^2$ = 0.58 +/- 0.78**.
   * **Relative Improvement**: XGBoost reduces mean error across the year by **19.1% (MAE)** and **16.8% (RMSE)** compared to the weekly naive baseline, with lower variance across regimes.
-  * **Hyperparameter Grid Search**: 80 XGBoost settings were scored on 19 tuning windows that do not overlap the 12 evaluation windows or the holdout (3 seeds). The best mean MAE was **721.9 MW** for depth 4, learning rate 0.03 and 500 trees. These settings are used in all reported XGBoost results.
+  * **Hyperparameter Grid Search**: 80 XGBoost settings are scored on 19 tuning windows that do not overlap the 12 evaluation windows or the holdout (3 seeds). Before each evaluation window, the settings are selected only on tuning windows that have already ended (8 before the first, 19 before the last). Depth 4, learning rate 0.03 and 500 trees were selected every time; their mean MAE on all 19 tuning windows is **721.9 MW**.
   * **Seed Check**: Over 10 random seeds, the 12-window mean MAE ranges from **684.6 to 805.0 MW** (mean 739.2 MW).
 * **72h Holdout Window (`2026-12-10` to `2026-12-13`)**:
   * **Seasonal Naive (168h)**: MAE = 301.69 MW, RMSE = 381.57 MW, MAPE = 1.47%, $R^2$ = 0.9833.
@@ -35,6 +35,7 @@ PowerDemandForecasting/
 │       ├── rolling_cv_metrics.csv                 # 12-window rolling-origin CV metrics
 │       ├── hourly_error_quantiles.csv             # Per-hour empirical 2.5% / 97.5% error quantiles
 │       ├── xgb_grid_search.csv                    # Grid search: MAE per setting, tuning window and seed
+│       ├── xgb_selected_settings.csv              # Settings selected before each evaluation window
 │       ├── xgb_seed_check.csv                     # 12-window mean MAE for 10 random seeds
 │       ├── predictions_sarimax.csv                # 72h holdout: actual, SNaive 168h, SARIMA
 │       ├── predictions_xgboost.csv                # 72h holdout: actual, XGBoost recursive
